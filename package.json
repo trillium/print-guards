@@ -1,0 +1,47 @@
+{
+  "name": "print-guards",
+  "version": "0.1.0",
+  "description": "Before an HTML page is printed: are words cut off, will Chrome shrink it, does it need too many sheets?",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trillium/print-guards.git"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/types.d.ts",
+      "default": "./src/index.js"
+    }
+  },
+  "types": "./src/types.d.ts",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "packageManager": "pnpm@12.9.0",
+  "scripts": {
+    "check": "pnpm run lint && pnpm run types && pnpm run repo && pnpm run secrets && pnpm test",
+    "lint": "biome ci --error-on-warnings .",
+    "types": "tsc -p tsconfig.json",
+    "repo": "node scripts/check-repo.mjs",
+    "secrets": "gitleaks dir . --config .gitleaks.toml --no-banner --redact",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "layout-guards": "0.1.2"
+  },
+  "peerDependencies": {
+    "playwright-core": ">=1.40.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
+    "@types/node": "24.10.1",
+    "playwright": "1.66.1",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  }
+}

@@ -1,0 +1,4 @@
+#!/bin/sh
+head -n 1 "$1" | grep -Eq '^(feat|fix|chore|test|refactor|docs|perf)(\([a-z0-9-]+\))?!?: .+|^Merge ' && exit 0
+echo "commit subject must be type: summary or type(scope): summary" >&2
+exit 1
