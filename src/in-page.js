@@ -78,11 +78,13 @@ export function extents(heightAllowed) {
     return ['body', ...parts].join(' > ');
   };
   /**
-   * Whether `el` reaches the paper past its ancestors on one axis.
+   * Whether `el` reaches the paper as far as `edge`, past whatever its ancestors clip.
    * @param {Element} el
    * @param {'overflowX' | 'overflowY'} axis
+   * @param {(box: DOMRect) => number} edgeOf the far edge of a box on that axis
+   * @param {number} edge
    */
-  const shows = (el, axis) => {
+  const shows = (el, axis, edgeOf, edge) => {
     let escaping = false;
     for (let node = el; node !== document.body; ) {
       const { position } = getComputedStyle(node);
@@ -93,13 +95,19 @@ export function extents(heightAllowed) {
       const style = getComputedStyle(parent);
       // An absolute box is only clipped from its containing block upwards.
       if (style.position !== 'static') escaping = false;
-      if (!escaping && style[axis] !== 'visible') return false;
+      // A wrapper that grew around its content clips nothing.
+      const clips = !escaping && style[axis] !== 'visible';
+      if (clips && edge > edgeOf(parent.getBoundingClientRect()) + 1) return false;
       node = parent;
     }
     return true;
   };
   // A right-to-left page spills past its left edge.
   const rtl = getComputedStyle(document.body).direction === 'rtl';
+  /** @param {DOMRect} rect */
+  const sideways = (rect) => (rtl ? -(rect.left + window.scrollX) : rect.right + window.scrollX);
+  /** @param {DOMRect} rect */
+  const downwards = (rect) => rect.bottom + window.scrollY;
   let side = { reach: -Infinity, element: 'html' };
   let bottom = { edge: heightAllowed, element: /** @type {string | null} */ (null) };
   const range = document.createRange();
@@ -117,14 +125,12 @@ export function extents(heightAllowed) {
     // An element's own box is clipped by its ancestors; its text also by itself.
     const rects = (/** @type {'overflowX' | 'overflowY'} */ axis) =>
       style[axis] === 'visible' || el === document.body ? [box, ...texts] : [box];
-    const reach = Math.max(
-      ...rects('overflowX').map((rect) =>
-        rtl ? -(rect.left + window.scrollX) : rect.right + window.scrollX,
-      ),
-    );
-    if (reach >= side.reach && shows(el, 'overflowX')) side = { reach, element: pathOf(el) };
-    const low = Math.max(...rects('overflowY').map((rect) => rect.bottom)) + window.scrollY;
-    if (low > heightAllowed + 1 && low >= bottom.edge && shows(el, 'overflowY')) {
+    const reach = Math.max(...rects('overflowX').map(sideways));
+    if (reach >= side.reach && shows(el, 'overflowX', sideways, reach)) {
+      side = { reach, element: pathOf(el) };
+    }
+    const low = Math.max(...rects('overflowY').map(downwards));
+    if (low > heightAllowed + 1 && low >= bottom.edge && shows(el, 'overflowY', downwards, low)) {
       bottom = { edge: low, element: pathOf(el) };
     }
   }

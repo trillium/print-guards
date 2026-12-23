@@ -47,14 +47,14 @@ export const clippedStrip = doc(
 export const tall = (height, head) =>
   doc(`<div id="column" style="height:${height}px">menu</div>`, head);
 
-/** A screen reader can scroll to the second line; paper cannot. */
+/** Someone reading on a screen can scroll to the second line; paper cannot. */
 export const scrollingBox = doc(`
   <div id="log" style="width:200px;height:30px;overflow:auto">
     <p style="margin:0">first line</p>
     <p style="margin:0">second line</p>
   </div>`);
 
-/** A screen reader can hover for the title; paper cannot. */
+/** Someone reading on a screen can hover for the title; paper cannot. */
 export const titledEllipsis = doc(
   `<p id="blurb" title="Lantern supper on the harbour wall" style="width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Lantern supper on the harbour wall</p>`,
 );
@@ -73,4 +73,9 @@ export const forcedBreak = doc('<p>soup</p><p style="break-before:page">bread</p
 export const wideRightToLeft = doc(
   '<div id="menu" style="width:900px">soup</div><p>short</p>',
   '<style>html{direction:rtl}</style>',
+);
+
+/** A wrapper that grows with its content hides nothing, so the column inside is what spills. */
+export const growingWrapper = doc(
+  '<div style="overflow-x:hidden"><div id="column" style="height:1500px">menu</div></div>',
 );

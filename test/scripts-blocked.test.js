@@ -46,6 +46,19 @@ test('the policy goes after the doctype even when comments come first', async ()
   await page.close();
 });
 
+// A browser ends these comments at the first `>`, earlier than they look.
+test('a script behind a malformed comment does not run', async () => {
+  for (const [open, close] of [
+    ['<!-->', '-->'],
+    ['<!-- --!>', '-->'],
+  ]) {
+    const page = await browser.newPage();
+    await load(page, `${open}<script>document.title = "ran"</script>${close}<p>soup</p>`);
+    assert.equal(await page.title(), '', open);
+    await page.close();
+  }
+});
+
 // Proves the page above would run its script without the policy.
 test('the same page runs its script when loaded plainly', async () => {
   const page = await browser.newPage();

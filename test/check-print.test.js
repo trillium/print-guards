@@ -69,6 +69,8 @@ test('a scrolling body prints every sheet and cuts nothing', async () => {
 test('the element named for extra sheets is one that reaches the paper', async () => {
   const buried = await check(pages.buriedColumn);
   assert.deepEqual(found(buried), [{ kind: 'extra-sheets', element: '#spill', by: 1 }]);
+  const wrapped = await check(pages.growingWrapper);
+  assert.deepEqual(found(wrapped), [{ kind: 'extra-sheets', element: '#column', by: 1 }]);
   const broken = await check(pages.forcedBreak);
   assert.deepEqual(found(broken), [{ kind: 'extra-sheets', element: null, by: 1 }]);
 });

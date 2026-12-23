@@ -62,14 +62,21 @@ Playwright's own calls still run.
 
 <!-- safe-load -->
 ```js
-const policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">`;
-// A policy in a meta tag only covers what follows it, so it goes first.
-await page.setContent(
-  html.replace(/^(\s|<!--[\s\S]*?-->|<\?[^>]*>)*(<!doctype[^>]*>)?/i, (start) => start + policy),
+// A made-up address that is answered here, so nothing is looked up or fetched for it.
+const address = 'http://untrusted.invalid/';
+await page.route(address, (route) =>
+  route.fulfill({
+    contentType: 'text/html; charset=utf-8',
+    headers: { 'Content-Security-Policy': "script-src 'none'" },
+    body: html,
+  }),
 );
+await page.goto(address);
 ```
 
-For a page served over HTTP, add the same policy as a response header with `page.route`.
+A response header covers the whole document. A `<meta>` tag added to the HTML only covers what
+follows it, and finding the right place for it in untrusted HTML is easy to get wrong. For a page
+already served over HTTP, add the header to its response in `page.route`.
 This blocks scripts, not network requests; block those too if the page must not load anything.
 
 ## What it does to the page
