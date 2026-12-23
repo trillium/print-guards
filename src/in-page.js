@@ -129,7 +129,12 @@ export function extents(heightAllowed) {
     if (reach >= side.reach && shows(el, 'overflowX', sideways, reach)) {
       side = { reach, element: pathOf(el) };
     }
-    const low = Math.max(...rects('overflowY').map(downwards));
+    // A box with no height prints nothing, so it is never what spills onto another sheet.
+    const low = Math.max(
+      ...rects('overflowY')
+        .filter((rect) => rect.height)
+        .map(downwards),
+    );
     if (low > heightAllowed + 1 && low >= bottom.edge && shows(el, 'overflowY', downwards, low)) {
       bottom = { edge: low, element: pathOf(el) };
     }

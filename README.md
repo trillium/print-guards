@@ -101,6 +101,8 @@ These are reported by none of the three checks:
 
 Also:
 
+- Chrome only shrinks so far. Past that it drops what is still too wide; the check reports the page
+  as `too-wide` and does not list those words as cut.
 - The element named for extra sheets is the lowest one past the allowed height. It is `null` when
   a forced page break, not height, causes the extra sheet.
 - Named pages (`page: name`) with their own margins are not covered by the tests.

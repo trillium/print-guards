@@ -79,3 +79,8 @@ export const wideRightToLeft = doc(
 export const growingWrapper = doc(
   '<div style="overflow-x:hidden"><div id="column" style="height:1500px">menu</div></div>',
 );
+
+/** Pop-up libraries append empty boxes after the content; they print nothing. */
+export const emptyBoxAfterColumn = doc(
+  '<div id="column" style="height:1500px">menu</div><div id="popups"><div></div></div>',
+);
