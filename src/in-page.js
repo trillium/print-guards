@@ -1,13 +1,17 @@
 // Playwright serialises each function here into the page on its own,
 // so none may use anything declared outside its body.
 
-/** @param {{ css: string, mark: string }} args */
-export async function prepare({ css, mark }) {
+/** @param {{ css: string, mark: string, scrolls: string }} args */
+export async function prepare({ css, mark, scrolls }) {
   const pictures = 'img, picture, svg, canvas, video, [role="img"]';
   for (const el of document.body.querySelectorAll('*')) {
     if (!/absolute|fixed/.test(getComputedStyle(el).position)) continue;
     if (el.textContent?.trim() || el.matches(pictures) || el.querySelector(pictures)) continue;
     el.setAttribute(mark, '');
+  }
+  for (const el of [document.body, ...document.body.querySelectorAll('*')]) {
+    const { overflowX, overflowY } = getComputedStyle(el);
+    if (/auto|scroll/.test(`${overflowX} ${overflowY}`)) el.setAttribute(scrolls, '');
   }
   // No later rule outranks an `!important` `@page` of the page's own, so theirs are emptied.
   /** @type {[CSSPageRule, string][]} */
@@ -39,9 +43,11 @@ export async function prepare({ css, mark }) {
   await document.fonts.ready;
 }
 
-/** @param {string} mark */
-export function restore(mark) {
-  for (const el of document.querySelectorAll(`[${mark}]`)) el.removeAttribute(mark);
+/** @param {{ mark: string, scrolls: string }} args */
+export function restore({ mark, scrolls }) {
+  for (const name of [mark, scrolls]) {
+    for (const el of document.querySelectorAll(`[${name}]`)) el.removeAttribute(name);
+  }
   document.adoptedStyleSheets = document.adoptedStyleSheets.slice(0, -1);
   const emptied = /** @type {[CSSPageRule, string][]} */ (Reflect.get(window, mark));
   for (const [rule, css] of emptied) rule.style.cssText = css;
@@ -49,7 +55,7 @@ export function restore(mark) {
 }
 
 /**
- * How far Chrome would have to fit, and the deepest element reaching furthest right and down.
+ * How far Chrome would have to fit, and the deepest element reaching furthest sideways and down.
  * @param {number} heightAllowed
  */
 export function extents(heightAllowed) {
@@ -71,8 +77,12 @@ export function extents(heightAllowed) {
     }
     return ['body', ...parts].join(' > ');
   };
-  /** @param {Element} el */
-  const widens = (el) => {
+  /**
+   * Whether `el` reaches the paper past its ancestors on one axis.
+   * @param {Element} el
+   * @param {'overflowX' | 'overflowY'} axis
+   */
+  const shows = (el, axis) => {
     let escaping = false;
     for (let node = el; node !== document.body; ) {
       const { position } = getComputedStyle(node);
@@ -83,31 +93,41 @@ export function extents(heightAllowed) {
       const style = getComputedStyle(parent);
       // An absolute box is only clipped from its containing block upwards.
       if (style.position !== 'static') escaping = false;
-      if (!escaping && style.overflowX !== 'visible') return false;
+      if (!escaping && style[axis] !== 'visible') return false;
       node = parent;
     }
     return true;
   };
-  let right = { edge: 0, element: 'html' };
+  // A right-to-left page spills past its left edge.
+  const rtl = getComputedStyle(document.body).direction === 'rtl';
+  let side = { reach: -Infinity, element: 'html' };
   let bottom = { edge: heightAllowed, element: /** @type {string | null} */ (null) };
   const range = document.createRange();
   // Document order visits a parent before its child, so `>=` settles ties on the deepest.
   for (const el of [document.body, ...document.body.querySelectorAll('*')]) {
     const box = el.getBoundingClientRect();
     if (!box.width && !box.height) continue;
-    const rects = [box];
+    const texts = /** @type {DOMRect[]} */ ([]);
     for (const node of el.childNodes) {
       if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
       range.selectNodeContents(node);
-      rects.push(...range.getClientRects());
+      texts.push(...range.getClientRects());
     }
+    const style = getComputedStyle(el);
     // An element's own box is clipped by its ancestors; its text also by itself.
-    const spills = getComputedStyle(el).overflowX === 'visible' || el === document.body;
-    const edge = Math.max(...(spills ? rects : [box]).map((rect) => rect.right + window.scrollX));
-    if (edge >= right.edge && widens(el)) right = { edge, element: pathOf(el) };
-    const low = box.bottom + window.scrollY;
-    if (low > heightAllowed + 1 && low >= bottom.edge) bottom = { edge: low, element: pathOf(el) };
+    const rects = (/** @type {'overflowX' | 'overflowY'} */ axis) =>
+      style[axis] === 'visible' || el === document.body ? [box, ...texts] : [box];
+    const reach = Math.max(
+      ...rects('overflowX').map((rect) =>
+        rtl ? -(rect.left + window.scrollX) : rect.right + window.scrollX,
+      ),
+    );
+    if (reach >= side.reach && shows(el, 'overflowX')) side = { reach, element: pathOf(el) };
+    const low = Math.max(...rects('overflowY').map((rect) => rect.bottom)) + window.scrollY;
+    if (low > heightAllowed + 1 && low >= bottom.edge && shows(el, 'overflowY')) {
+      bottom = { edge: low, element: pathOf(el) };
+    }
   }
   const scrollWidth = document.scrollingElement?.scrollWidth ?? 0;
-  return { scrollWidth, widest: right.element, lowest: bottom.element };
+  return { scrollWidth, widest: side.element, lowest: bottom.element };
 }

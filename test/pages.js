@@ -29,7 +29,7 @@ export const clippedImage = doc(`
     <img id="map" alt="" src="${PIXEL}" style="position:absolute;left:150px;top:0;width:100px;height:100px">
   </div>`);
 
-/** One word no line can break: 120 characters of 20px monospace after the address stem. */
+/** One word no line can break: 119 characters of 20px monospace after the address stem. */
 export const longAddress = doc(
   `<section><p id="site" style="font:20px monospace">https://example.org/${'lantern'.repeat(17)}</p></section>`,
 );
@@ -46,3 +46,31 @@ export const clippedStrip = doc(
 /** @param {number} height @param {string} [head] */
 export const tall = (height, head) =>
   doc(`<div id="column" style="height:${height}px">menu</div>`, head);
+
+/** A screen reader can scroll to the second line; paper cannot. */
+export const scrollingBox = doc(`
+  <div id="log" style="width:200px;height:30px;overflow:auto">
+    <p style="margin:0">first line</p>
+    <p style="margin:0">second line</p>
+  </div>`);
+
+/** A screen reader can hover for the title; paper cannot. */
+export const titledEllipsis = doc(
+  `<p id="blurb" title="Lantern supper on the harbour wall" style="width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Lantern supper on the harbour wall</p>`,
+);
+
+/** A body that scrolls on screen still prints every sheet. */
+export const scrollingBody = tall(1500, '<style>body{overflow:auto}</style>');
+
+/** 1600px reach the paper; the 5000px inside the shut drawer do not. */
+export const buriedColumn = doc(`
+  <div id="drawer" style="height:100px;overflow:hidden"><div style="height:5000px">closed</div></div>
+  <div id="spill" style="height:1500px">open</div>`);
+
+export const forcedBreak = doc('<p>soup</p><p style="break-before:page">bread</p>');
+
+/** Right-to-left pages spill past the left edge. */
+export const wideRightToLeft = doc(
+  '<div id="menu" style="width:900px">soup</div><p>short</p>',
+  '<style>html{direction:rtl}</style>',
+);

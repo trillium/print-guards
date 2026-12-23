@@ -2,7 +2,10 @@
 
 | Rule                                                      | Enforcer                                                    |
 | --------------------------------------------------------- | ----------------------------------------------------------- |
-| Format and lint, no explicit `any`                        | `biome.json` (`pnpm lint`, pre-commit, CI)                  |
+| Format and lint, no explicit `any` in TypeScript          | `biome.json` (`pnpm lint`, pre-commit, CI)                  |
+| No explicit `any` in JSDoc                                | `scripts/check-repo.mjs` (pre-commit, CI)                   |
+| No install or `prepare` script                            | `scripts/check-repo.mjs` (pre-commit, CI)                   |
+| In-page functions use no outside names                    | `test/`, which runs each in a real page (CI)                |
 | Strict types, JavaScript checked against `src/types.d.ts` | `tsconfig.json` (`pnpm types`, CI)                          |
 | No file over 250 lines (lock file and licence aside)      | `scripts/check-repo.mjs` (pre-commit, CI)                   |
 | Folder structure                                          | `scripts/check-repo.mjs` (pre-commit, CI)                   |

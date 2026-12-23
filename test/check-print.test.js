@@ -41,9 +41,42 @@ test('words cut off are reported with the element and pixels', async () => {
   const [problem] = result.problems;
   assert.equal(result.problems.length, 1, result.report);
   assert.equal(problem.kind, 'cut');
-  assert.match(problem.element ?? '', /#ticket|p/);
+  assert.equal(problem.element, '#ticket > p:nth-of-type(2)');
   // Two 20px lines in a 30px box lose 10px.
   assert.equal(problem.by, 10);
+});
+
+// Intent (the ask): words cut off on paper, where nothing scrolls or hovers.
+test('words hidden in a scrolling box are cut off on paper', async () => {
+  const result = await check(pages.scrollingBox);
+  assert.deepEqual(found(result), [{ kind: 'cut', element: '#log > p:nth-of-type(2)', by: 10 }]);
+});
+
+// Intent (the ask): words cut off on paper, where a title cannot be read.
+test('words behind an ellipsis are cut off even with a full title', async () => {
+  const result = await check(pages.titledEllipsis);
+  assert.equal(result.problems[0]?.kind, 'cut', result.report);
+  assert.equal(result.problems[0]?.element, '#blurb');
+});
+
+test('a scrolling body prints every sheet and cuts nothing', async () => {
+  const result = await check(pages.scrollingBody, { sheets: 2 });
+  assert.equal(result.sheets, 2);
+  assert.deepEqual(found(result), []);
+});
+
+// Intent (the ask): name which element runs past the sheets allowed.
+test('the element named for extra sheets is one that reaches the paper', async () => {
+  const buried = await check(pages.buriedColumn);
+  assert.deepEqual(found(buried), [{ kind: 'extra-sheets', element: '#spill', by: 1 }]);
+  const broken = await check(pages.forcedBreak);
+  assert.deepEqual(found(broken), [{ kind: 'extra-sheets', element: null, by: 1 }]);
+});
+
+// Intent (the ask): name which element is wider than the paper.
+test('a right-to-left page names the element spilling past the left edge', async () => {
+  const result = await check(pages.wideRightToLeft);
+  assert.deepEqual(found(result), [{ kind: 'too-wide', element: '#menu', by: 84 }]);
 });
 
 // Intent (the ask): only absolute boxes with no words and no image are skipped.

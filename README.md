@@ -64,7 +64,9 @@ Playwright's own calls still run.
 ```js
 const policy = `<meta http-equiv="Content-Security-Policy" content="script-src 'none'">`;
 // A policy in a meta tag only covers what follows it, so it goes first.
-await page.setContent(html.replace(/^(\s*<!doctype[^>]*>)?/i, (doctype) => doctype + policy));
+await page.setContent(
+  html.replace(/^(\s|<!--[\s\S]*?-->|<\?[^>]*>)*(<!doctype[^>]*>)?/i, (start) => start + policy),
+);
 ```
 
 For a page served over HTTP, add the same policy as a response header with `page.route`.
@@ -73,6 +75,9 @@ This blocks scripts, not network requests; block those too if the page must not 
 ## What it does to the page
 
 - It checks with the print styles, at the size of the printable area.
+- Paper cannot scroll or hover: words hidden in a scrolling box, or behind an ellipsis with a full
+  `title`, count as cut. A scrolling box is reported as `overflow:hidden`, which it is set to while
+  checked.
 - Your `paper` and `margin` replace the page's `@page` size and margins, so pass the ones you print
   with. The page's rules are put back afterwards. A stylesheet from another origin cannot be read,
   so its `!important` `@page` rules would still apply.
@@ -80,6 +85,14 @@ This blocks scripts, not network requests; block those too if the page must not 
 - It puts the viewport back and removes what it added. It leaves print media emulation off.
 
 ## Limits
+
+These are reported by none of the three checks:
+
+- words past the left or top edge of the paper (on a right-to-left page, the right or top edge);
+- words in a fixed box that runs past any edge;
+- words under `aria-hidden="true"` or `inert`, which layout-guards skips.
+
+Also:
 
 - The element named for extra sheets is the lowest one past the allowed height. It is `null` when
   a forced page break, not height, causes the extra sheet.

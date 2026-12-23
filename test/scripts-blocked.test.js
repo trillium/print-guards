@@ -18,16 +18,31 @@ const hostile = doc('<p>Lantern supper</p><script>document.title = "ran"</script
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const snippet = /<!-- safe-load -->\s*```js\n([\s\S]*?)```/.exec(readme)?.[1];
 
+/** @param {import('playwright').Page} page @param {string} html */
+function load(page, html) {
+  const AsyncFunction = /** @type {FunctionConstructor} */ (
+    Object.getPrototypeOf(async () => {}).constructor
+  );
+  return new AsyncFunction('page', 'html', snippet ?? '')(page, html);
+}
+
 // Intent (the ask): untrusted pages are checked with scripts on and script-src 'none'.
 test("the README's way of loading a page blocks its scripts and the check still runs", async () => {
   assert.ok(snippet, 'README has no safe-load snippet');
-  const AsyncFunction = /** @type {any} */ (async () => {}).constructor;
-  const load = new AsyncFunction('page', 'html', snippet);
   const page = await browser.newPage();
   await load(page, hostile);
   const result = await checkPrint(page, { log: null });
   assert.equal(await page.title(), '');
   assert.equal(result.ok, true, result.report);
+  await page.close();
+});
+
+// A comment or XML line may come first; a policy put before the doctype would force quirks mode.
+test('the policy goes after the doctype even when comments come first', async () => {
+  const page = await browser.newPage();
+  await load(page, `<?xml version="1.0"?>\n<!-- made by hand -->\n${hostile}`);
+  assert.equal(await page.evaluate(() => document.compatMode), 'CSS1Compat');
+  assert.equal(await page.title(), '');
   await page.close();
 });
 
